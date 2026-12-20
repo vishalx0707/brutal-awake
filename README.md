@@ -1,34 +1,55 @@
 # Brutal Awake
 
-One Windows toggle. ON prevents idle sleep and display timeout. OFF allows your normal Windows behavior. It starts ON; minimizing keeps it working, and closing it exits completely. Closing the lid and choosing Sleep still follow Windows settings.
+I’d leave a coding agent running on my laptop, walk away and come back to find Windows had gone to sleep halfway through. I got tired of changing my power settings every time, so I made a switch.
 
-The paper background, status word and switch are drawn directly by Windows. No browser, Node, .NET, service, tray worker, updater, network access, telemetry, or settings files. One executable, one UI thread; Windows may create its own helper threads. There is no polling or animation loop.
+<p>
+  <img src="docs/native-on.png" width="260" alt="Brutal Awake with the switch on and the status AWAKE">
+  <img src="docs/native-off.png" width="260" alt="Brutal Awake with the switch off and the status ASLEEP">
+</p>
 
-## Run or replace your installed copy
+Open the app and it starts in **AWAKE**. You can minimize it and your PC and display will stay awake while you’re away.
 
-Run `dist\BrutalAwake.exe`. No installer or administrator access is needed.
+Flip the switch to **ASLEEP** to let Windows use its usual timeouts again. Your PC won’t go to sleep the moment you click it. Close the window or press Esc to quit completely.
 
-To update the copy you already installed, close the old app **normally** so it can restore its power settings. Copy `dist\BrutalAwake.exe` into `%LOCALAPPDATA%\Brutal Awake\` and rename the copied file to **`brutal-awake.exe`**, replacing the old file. Keep the hyphen so your existing shortcut opens the new version. The installed copy is not automatically changed by edits in this repository.
+I wrote this version in Rust. It uses [a Windows API](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-setthreadexecutionstate) to keep the system and display awake without editing your power plan. Closing the lid or choosing Sleep still works the way you set it up in Windows.
 
-The new toggle never changes your sleep, hibernate or lid settings. It does not repair settings previously left changed by a crashed old version; check Windows Power Options if that happened.
+## Run it on Windows
 
-## Build
+The [v1.0.0 download](https://github.com/vishalx0707/brutal-awake/releases/tag/v1.0.0) is the older app. It changes power settings, including what happens when you close the lid. **Build from source for the version pictured above.**
 
-Requires the Windows MSVC Rust toolchain and Microsoft C++ Build Tools. No npm install or browser runtime is required.
+You’ll need [Rust for Windows](https://rustup.rs/) with the MSVC toolchain and [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with **Desktop development with C++**. Run these commands in PowerShell.
 
 ```powershell
+git clone https://github.com/vishalx0707/brutal-awake.git
+cd brutal-awake
 .\build.ps1
+.\dist\BrutalAwake.exe
 ```
 
-Only `dist\BrutalAwake.exe` is needed at runtime. `target\` contains disposable compiler output; `cargo clean` removes it after building.
+You can move `BrutalAwake.exe` anywhere. It runs on its own without an installer or administrator access.
 
-## Verify
+<details>
+<summary>Replacing an older copy</summary>
+
+Close the old app normally first so it can restore your power settings. If it crashed earlier, check Windows Power Options for any changes it left behind.
+
+If your shortcut points to `%LOCALAPPDATA%\Brutal Awake\brutal-awake.exe`, replace that file with the new build and keep the hyphen in the filename so the shortcut still works.
+
+</details>
+
+## Working on the code
+
+The window, switch and keep-awake request are all in [src/main.rs](src/main.rs). If you change anything, build the app first, close any running copies and run these checks on Windows.
 
 ```powershell
 cargo test --release --locked
 .\tests\smoke.ps1
 ```
 
-The native test checks the Windows execution flags on the thread that owns them. The smoke check launches its own copy, tests startup, duplicate prevention, 500 toggles, resize, minimize, idle CPU/memory, unchanged power settings, and complete exit. It saves screenshots and measurements under `docs\`. Close other copies before running the smoke check.
+The Rust test checks the flags Windows receives. The smoke test opens the app, flips the switch 500 times and checks that the power plan stays the same. It also checks keyboard input, resizing, minimizing, idle resource use and clean exit. It overwrites the screenshots and [measurements](docs/verification.json) in `docs\`.
 
-See [CHANGES.md](CHANGES.md) for the audit and plain-language explanations. MIT license.
+[What changed in v2](CHANGES.md)
+
+## License
+
+You can use, change and share the code under the [MIT License](LICENSE). Keep the copyright and license notice with any copies you distribute.
